@@ -1,0 +1,28 @@
+API_KEY=PASTE_YOUR_KEY_HERE
+# Setup for evaluators:
+# 1. Get an ILMU API key (Malaysia's own AI, by YTL AI Labs) at https://console.ilmu.ai
+#    The key starts with sk-
+# 2. Copy this file to config.txt (same folder, project root) and paste the key above.
+# 3. Optional: choose another ILMU model, e.g.  MODEL=ilmu-v3.1   (default: ilmu-mini-v3.3)
+# 4. Never commit config.txt - it is listed in .gitignore.
+# Without a valid key the app still runs and the AI Sorter shows offline advice.
+
+# 5. Optional: let other devices reach the app (phones on the same Wi-Fi):
+#    SERVER_HOST=0.0.0.0
+#    Then any device on the network opens http://<this-pc-ip>:8080/ (find the
+#    IP with  ipconfig  on Windows). Without this line the app answers only
+#    on this machine. The app has no passwords and plain HTTP, so keep it to
+#    networks you trust.
+# SERVER_HOST=0.0.0.0
+
+# 6. Shared cloud sync via Supabase. These values are PUBLIC by design
+#    (the publishable key ships in every web browser that opens the app;
+#    it is not a secret like the ILMU API key above), so they are safe to
+#    commit. They are already filled in with the team's Supabase project:
+#    any device that clones this repo syncs out of the box - register,
+#    report and clean spots and they appear in the cloud for every user.
+#    The app still works fully offline on the data/*.txt files and syncs
+#    when the network returns. Delete these lines to run purely
+#    file-based (config.txt always overrides these defaults).
+SUPABASE_URL=https://befhyohlrlmtdytvizbv.supabase.co
+SUPABASE_ANON_KEY=sb_publishable_Ec1NbHP-cfFtMb2vdC5maw_wHQcxlYO

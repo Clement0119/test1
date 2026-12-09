@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1E7A4C">
+<title>Subak</title>
+<link rel="icon" href="assets/pixel/logo.ico">
+<!-- Installable app (PWA): manifest + icons; js/pwa.js registers sw.js. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Subak">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="assets/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/map.css">
+<link rel="stylesheet" href="css/events.css">
+<link rel="stylesheet" href="css/eco.css">
+</head>
+<body>
+
+<!-- ============ AUTH SCREENS ============ -->
+
+<!-- Welcome: the island sits on the horizon, the doors stand on the shore.
+     The sheet rises from the waterline like the foam the rest of the app
+     uses for its empty screens: one shape, used everywhere. -->
+<section class="screen auth auth--welcome" id="screen-welcome" hidden>
+  <div class="welcome-sea" aria-hidden="true">
+    <span class="sun-disc"></span>
+    <img class="sea-island" src="assets/pixel/map-bali.png" alt="">
+  </div>
+  <div class="welcome-sheet">
+    <h1 class="wordmark">Subak</h1>
+    <p class="promise">Bali&rsquo;s clean-up map, kept by the people on it.</p>
+    <p class="auth-note">Photograph a dirty spot and it appears on the island map.
+      Join a clean-up, earn points, rise through five Balinese tiers.</p>
+    <div class="welcome-actions">
+      <button class="btn primary" id="btn-tosignin" type="button">Sign in</button>
+      <a class="btn quiet" href="#" id="link-toregister">Create an account</a>
+    </div>
+    <p class="fineprint">This device remembers you after the first sign-in.</p>
+    <p class="fineprint err" id="welcome-problem" role="alert" hidden></p>
+    <p class="team-credit">by Knights of Bali</p>
+  </div>
+</section>
+
+<!-- Sign in with the User ID Java issued. -->
+<section class="screen auth" id="screen-signin" hidden>
+  <div class="auth-card">
+    <div class="page-head">
+      <a class="back" href="#welcome">&#8249; Welcome</a>
+      <h2 class="scroll-title">Sign in</h2>
+      <p>Use the ID you got when you registered.</p>
+    </div>
+    <form class="auth-form" id="form-signin" novalidate>
+      <label class="field">
+        <span class="field-label">User ID</span>
+        <input class="input" id="signin-id" type="text" placeholder="e.g. U001"
+               maxlength="8" autocomplete="username" spellcheck="false" autocapitalize="characters">
+      </label>
+      <label class="field">
+        <span class="field-label">Password</span>
+        <input class="input" id="signin-password" type="password"
+               placeholder="At least 6 characters" autocomplete="current-password">
+      </label>
+      <p class="fineprint">Signing in to a demo account for the first time sets its password.</p>
+      <button class="btn primary" type="submit">Sign in</button>
+      <p class="form-error" id="signin-error" role="alert" hidden></p>
+    </form>
+    <p class="alt"><a class="link" href="#welcome">Back to welcome</a></p>
+  </div>
+</section>
+
+<!-- Create an account. Java issues the ID and owns the role rules. -->
+<section class="screen auth" id="screen-register" hidden>
+  <div class="auth-card">
+    <div class="page-head">
+      <a class="back" href="#welcome">&#8249; Welcome</a>
+      <h2 class="scroll-title">Create account</h2>
+      <p>Join a clean-up, earn eco points.</p>
+    </div>
+    <form class="auth-form" id="form-register" novalidate>
+      <label class="field">
+        <span class="field-label">Your name</span>
+        <input class="input" id="register-name" type="text" maxlength="40"
+               placeholder="e.g. Kadek from Denpasar" autocomplete="name">
+      </label>
+      <label class="field">
+        <span class="field-label">I am a</span>
+        <select class="input" id="register-role">
+          <option value="LOCAL" selected>Local volunteer</option>
+          <option value="TOURIST">Tourist volunteer</option>
+          <option value="ORGANIZER">Event organizer</option>
+          <option value="GOV">Government employee</option>
+        </select>
+      </label>
+      <label class="field">
+        <span class="field-label">Choose a password</span>
+        <input class="input" id="register-password" type="password"
+               placeholder="At least 6 characters" autocomplete="new-password">
+      </label>
+      <p class="fineprint">Local volunteers earn points when their reports are verified.
+        Organizers host clean-ups and set their points. Government employees add bins and
+        verify clean-ups.</p>
+      <button class="btn primary" type="submit">Create account</button>
+      <p class="form-error" id="register-error" role="alert" hidden></p>
+      <div class="notice ok" id="register-success" hidden>
+        <strong>Your User ID is <span id="register-newid"></span></strong>
+        <span>Write it down. With your password, it is the way back into this account.</span>
+      </div>
+    </form>
+    <p class="alt"><a class="link" href="#welcome">I already have an account</a></p>
+  </div>
+</section>
+
+<!-- Splash while the remembered token is checked against the backend. -->
+<section class="screen splash" id="screen-splash" hidden>
+  <img src="assets/pixel/logo.png" alt="" width="64" height="64">
+  <h1 class="wordmark">Subak</h1>
+  <p id="splash-sub">Welcome back &mdash; keeping Bali clean</p>
+  <div class="loader" aria-hidden="true"><i></i><i></i><i></i></div>
+</section>
+
+<!-- ============ MAIN APP ============ -->
+
+<div class="screen app" id="screen-app" hidden>
+  <header class="topbar">
+    <!-- Left edge: the avatar menu, then the language picker. -->
+    <div class="account">
+      <button class="account-btn" id="account-btn" type="button"
+              aria-haspopup="true" aria-expanded="false" aria-controls="account-menu">
+        <span class="avatar avatar--sm" id="head-avatar"></span>
+        <span class="who" id="head-user" translate="no"></span>
+        <svg class="caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3h8L5 8z"/></svg>
+      </button>
+      <div class="account-menu" id="account-menu" hidden>
+        <p class="menu-name" id="me-name" translate="no">&mdash;</p>
+        <dl class="facts">
+          <div><dt>User ID</dt><dd id="me-id" translate="no">&mdash;</dd></div>
+          <div><dt>Role</dt><dd id="me-role">&mdash;</dd></div>
+        </dl>
+        <p class="me-status" id="me-status" role="status" hidden></p>
+        <a class="btn quiet" href="#profile" id="btn-myprofile">My profile</a>
+        <button class="btn quiet install-btn" id="btn-install" type="button" hidden>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v7l2.3-2.3 1.4 1.4L8 11.8 3.3 7.1l1.4-1.4L7 8zM2 13h12v2H2z"/></svg>
+          Install the app</button>
+        <p class="install-hint" id="install-hint" hidden>On iPhone: tap Share, then &ldquo;Add to Home Screen&rdquo;.</p>
+        <button class="btn quiet" id="btn-switch" type="button">Switch account</button>
+        <button class="btn primary" id="btn-logout" type="button">Log out</button>
+      </div>
+    </div>
+
+    <label class="lang">
+      <span class="sr-only">Language</span>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5"/><path d="M1.5 8h13M8 1.5c2 2 2.8 4.2 2.8 6.5S10 12.5 8 14.5M8 1.5C6 3.5 5.2 5.7 5.2 8S6 12.5 8 14.5"/></svg>
+      <select class="lang-select" id="lang-select" translate="no">
+        <option value="en">English</option>
+        <option value="ms">Bahasa Melayu</option>
+        <option value="zh">中文</option>
+        <option value="ta">தமிழ்</option>
+      </select>
+    </label>
+
+    <!-- The tabs, with the Subak logo at the right edge (on phones the
+         whole row becomes the bottom bar, logo last). -->
+    <nav class="navbar" id="navbar" aria-label="Main">
+      <a class="nav-item" href="#profile" data-tab="profile">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 2h6v2h1v4h-1v1H5V8H4V4h1zM3 11h10v1h1v3H2v-3h1z"/></svg>
+        <span>Profile</span></a>
+      <a class="nav-item" href="#map" data-tab="map">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h4l1 1h4l1-1h4v11h-4l-1 1H6l-1-1H1zm2 2v7h2V5zm4 1v7h2V6zm4-1v7h2V5z"/></svg>
+        <span>Map</span></a>
+      <a class="nav-item" href="#events" data-tab="events">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1h2v2h6V1h2v2h2v12H1V3h2zm-0 5v7h10V6zm2 2h2v2H5z"/></svg>
+        <span>Event</span></a>
+      <a class="nav-item" href="#leaderboard" data-tab="leaderboard">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3h4v12H6zM1 8h4v7H1zm10-3h4v10h-4z"/></svg>
+        <span>Leaderboard</span></a>
+      <a class="brand" href="#map" aria-label="Subak, go to the map">
+        <img src="assets/pixel/logo-clear.png" alt="" width="20" height="20">
+        <span translate="no">Subak</span>
+      </a>
+    </nav>
+  </header>
+
+  <p class="offline-note" id="offline-note" role="status" hidden>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3a9 9 0 0 1 7 3.3l-1.4 1.4A7 7 0 0 0 8 5a7 7 0 0 0-5.6 2.7L1 6.3A9 9 0 0 1 8 3zm0 4a5 5 0 0 1 3.9 1.9l-1.4 1.4A3 3 0 0 0 8 9a3 3 0 0 0-2.5 1.3L4.1 8.9A5 5 0 0 1 8 7zm0 4a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM1 1l14 14-1 1L0 2z"/></svg>
+    <span>You&rsquo;re offline. Showing what you saw last; actions need a connection.</span>
+  </p>
+
+  <main class="pages" id="pages">
+    <h1 class="sr-only" id="tab-title">Map</h1>
+
+    <!-- ================= MAP ================= -->
+    <section class="page page-map" id="page-map" tabindex="-1" aria-label="Map of clean-up spots">
+
+      <!-- Layer 1: the pixel island. Each regency marker shows how many
+           spots it has; choosing one opens the real map there. -->
+      <div class="island" id="island">
+        <div class="island-stage" id="island-stage">
+          <img class="island-deco deco-ship" src="assets/pixel/ship-graphic.png" alt="">
+          <p class="sea-label sea-north" aria-hidden="true">Bali Sea</p>
+          <div class="island-art">
+            <img class="island-map" id="island-map" src="assets/pixel/map-bali.png"
+                 alt="Pixel map of Bali and its nine regencies" width="650" height="388">
+            <img class="island-highlight" id="island-highlight" alt="" width="650" height="388" hidden>
+            <div class="island-markers" id="island-markers"></div>
+          </div>
+          <img class="island-deco deco-waves w1" src="assets/pixel/wave-graphic.png" alt="">
+          <img class="island-deco deco-waves w2" src="assets/pixel/wave-graphic.png" alt="">
+          <img class="island-deco deco-waves w3" src="assets/pixel/wave-graphic.png" alt="">
+          <p class="sea-label sea-south" aria-hidden="true">Indian Ocean</p>
+          <img class="island-deco deco-naga" src="assets/pixel/naga-graphic.png" alt="">
+        </div>
+      </div>
+
+      <!-- Layer 2: the real map (Leaflet + OpenStreetMap). -->
+      <div class="detail" id="map-detail" hidden>
+        <div id="map" role="region" aria-label="Map of Bali clean-up spots"></div>
+
+        <div class="map-tools">
+          <button class="map-tool" id="map-recentre" type="button" title="Whole island" aria-label="Whole island">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2v2h2v1h1v1h1v2h2v2h-2v2h-1v1h-1v1H9v2H7v-2H5v-1H4v-1H3V9H1V7h2V5h1V4h1V3h2zm0 4v1H6v1H5v2h1v1h1v1h2v-1h1V9h1V7h-1V6H9V5z"/></svg>
+          </button>
+          <button class="map-tool" id="map-browse" type="button" title="Next spot" aria-label="Next spot">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h2v1h1v1h1v1h1v1h1v1h1v2h-1v1H9v1H8v1H7v1H6v1H4v-2h1v-1h1v-1h1V9h1V7H7V6H6V5H5V4H4z"/></svg>
+          </button>
+          <button class="map-tool" id="map-pick" type="button" title="Pick the map centre" aria-label="Pick the map centre">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h4v1h1v1h1v4h-1v2h-1v2H9v2H7v-2H6V9H5V7H4V3h1V2h1zm1 3v2h2V4z"/></svg>
+          </button>
+          <button class="map-tool" id="map-locate" type="button" title="Locate me" aria-label="Locate me">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 0h2v3h1v1h1v1h1v2h4v2h-4v2h-1v1h-1v1H9v3H7v-3H6v-1H5v-1H4V9H0V7h4V5h1V4h1V3h1zm0 6v1H6v2h1v1h2V9h1V7H9V6z"/></svg>
+          </button>
+          <button class="map-tool map-tool--gov" id="map-addbin" type="button" title="Add a bin at the map centre" aria-label="Add a bin at the map centre" hidden>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1h4v2h4v2H2V3h4zM3 6h10l-1 9H4zm2 2v5h2V8zm4 0v5h2V8z"/></svg>
+          </button>
+        </div>
+
+        <p class="map-pick-note" id="map-pick-note" hidden role="status">Tap the map where the clean-up meets.</p>
+      </div>
+
+      <!-- Shared floating chrome, above both layers. -->
+
+      <!-- Top left: the sidebar button (regencies + what the map shows),
+           and, on the street map, the way back to the island. -->
+      <div class="map-nav">
+        <button class="drawer-btn" id="island-arrow" type="button"
+                aria-expanded="false" aria-controls="island-panel">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v2H2zm0 4h12v2H2zm0 4h12v2H2z"/></svg>
+          <span>Regencies</span>
+          <span class="drawer-mode" id="drawer-mode">Trash reports</span>
+        </button>
+        <button class="map-back" id="map-back" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2 4 8l6 6 1.4-1.4L6.8 8l4.6-4.6z"/></svg>
+          <span>Island</span>
+        </button>
+      </div>
+
+      <!-- The sidebar: what the map shows (trash reports or bins), then the
+           nine regencies. Opens over both the island and the street map. -->
+      <aside class="island-panel" id="island-panel" aria-label="Regencies and map layers">
+        <div class="panel-head">
+          <h2 class="panel-heading">Map</h2>
+          <button class="panel-close" id="island-panel-close" type="button" aria-label="Close the sidebar"></button>
+        </div>
+        <p class="panel-label" id="layer-label">Show on the map</p>
+        <div class="layer-switch" role="radiogroup" aria-labelledby="layer-label">
+          <button class="layer-option is-on" id="layer-trash" type="button" role="radio" aria-checked="true" data-mode="trash">
+            <svg class="layer-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path class="li-fill" d="M17.5 8.5c1.6 1.9 4 3 6.5 3s4.9-1.1 6.5-3l2.6 4.3c-1.4 1.5-3 2.6-4.8 3.3C35.4 19 40 25.6 40 32.6 40 39 33.7 42 24 42S8 39 8 32.6c0-7 4.6-13.6 11.7-16.5-1.8-.7-3.4-1.8-4.8-3.3z"/>
+              <path class="li-line" d="M19.5 16.5c3 1.4 6 1.4 9 0M14.5 31c.4-3.6 2.2-6.8 5-9"/>
+            </svg>
+            <span>Trash reports</span>
+          </button>
+          <button class="layer-option" id="layer-bin" type="button" role="radio" aria-checked="false" data-mode="bin">
+            <svg class="layer-icon" viewBox="0 0 48 48" aria-hidden="true">
+              <path class="li-fill" d="M19 5h10a2 2 0 0 1 2 2v2h8a2 2 0 0 1 2 2v3H7v-3a2 2 0 0 1 2-2h8V7a2 2 0 0 1 2-2zm1 4h8V8h-8z"/>
+              <path class="li-fill" d="M10 16h28l-2.4 23.4A3 3 0 0 1 32.6 42H15.4a3 3 0 0 1-3-2.6z"/>
+              <path class="li-line" d="M24 21.5l3.2 5.4h-6.4zM18.6 33.6l3-5.3M29.4 33.6l-3-5.3M19.3 35h9.4"/>
+            </svg>
+            <span>Bins</span>
+          </button>
+        </div>
+        <h3 class="panel-title" id="island-panel-title">Bali&rsquo;s regencies</h3>
+        <p class="panel-note" id="island-panel-note">Choose a regency to open its map.</p>
+        <ul class="regency-list" id="regency-list"></ul>
+      </aside>
+      <div class="panel-scrim" id="panel-scrim" hidden></div>
+
+      <div class="map-top">
+        <p class="map-status" id="map-status" role="status" aria-live="polite">Loading spots&hellip;</p>
+        <p class="map-pending" id="map-pending" hidden></p>
+      </div>
+
+      <div class="map-banner" id="map-banner" hidden>
+        <span class="banner-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M3 1h2v2h6V1h2v2h2v12H1V3h2zm-0 5v7h10V6zm2 2h2v2H5z"/></svg>
+        </span>
+        <span class="banner-copy">
+          <strong id="banner-title" translate="no">Next clean-up</strong>
+          <span id="banner-sub">Finding the next clean-up&hellip;</span>
+        </span>
+        <button class="banner-arrow" id="banner-go" type="button" aria-label="Show the next clean-up on the map">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2 4.6 3.4 9.2 8l-4.6 4.6L6 14l6-6z"/></svg>
+        </button>
+      </div>
+
+      <!-- Bottom right: the AI sorter and, on the street map, Report trash. -->
+      <div class="map-actions">
+        <button class="map-fab map-fab--ai" id="ai-open" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 1h2l1 4 4 1v2l-4 1-1 4H7L6 9 2 8V6l4-1z"/></svg>
+          <span>Sort waste</span>
+        </button>
+        <button class="map-fab map-fab--report" id="map-fab" type="button">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7 2h2v5h5v2H9v5H7V9H2V7h5z"/></svg>
+          <span>Report trash</span>
+        </button>
+      </div>
+
+      <p class="map-empty" id="map-empty" hidden>
+        <strong>No spots yet.</strong> Open a regency and tap where you saw rubbish, or join a clean-up.
+      </p>
+
+      <!-- New: the small preview card for a pin (hover, focus or first tap). -->
+      <div class="peek" id="map-peek" hidden>
+        <div class="peek-photo" id="peek-photo"></div>
+        <div class="peek-body">
+          <p class="peek-head">
+            <strong id="peek-title">&mdash;</strong>
+            <span class="chip" id="peek-chip"></span>
+          </p>
+          <p class="peek-desc" id="peek-desc"></p>
+          <p class="peek-meta" id="peek-meta"></p>
+          <button class="peek-more" id="peek-more" type="button">View details</button>
+        </div>
+      </div>
+
+      <!-- Full details for a pin. -->
+      <section class="sheet" id="map-sheet" hidden aria-label="Spot details">
+        <button class="sheet-close" id="sheet-close" type="button" aria-label="Close spot details"></button>
+        <h3 id="sheet-title">&mdash;</h3>
+        <p class="sheet-meta" id="sheet-meta"></p>
+        <img class="sheet-photo" id="sheet-photo" alt="" width="400" height="225" loading="lazy" decoding="async" hidden>
+        <p class="sheet-note" id="sheet-photo-note" hidden>Photo unavailable &mdash; it is no longer in the photo store.</p>
+        <p class="sheet-note" id="sheet-note" hidden></p>
+        <button class="btn primary" id="sheet-report" type="button" hidden>Report this dirty spot</button>
+        <button class="btn primary" id="sheet-clean" type="button" hidden>Mark cleaned</button>
+        <a class="link" id="sheet-dir" href="https://www.openstreetmap.org/" target="_blank" rel="noopener">Open in OpenStreetMap</a>
+      </section>
+
+      <!-- Report flow: the place is already picked on the map; the photo is
+           checked by the AI, which also writes the description. -->
+      <section class="sheet report-sheet" id="report-sheet" hidden aria-label="Report a dirty spot">
+        <button class="sheet-close" id="report-close" type="button" aria-label="Close the report form"></button>
+        <h3>Report a dirty spot</h3>
+        <div class="report-place">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a5 5 0 0 0-5 5c0 3.6 5 9 5 9s5-5.4 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z"/></svg>
+          <span>
+            <strong id="report-area" translate="no">&mdash;</strong>
+            <span class="sheet-meta" id="report-where"></span>
+          </span>
+        </div>
+
+        <div class="photo-pick" id="photo-pick">
+          <input class="sr-only" type="file" id="report-file" accept="image/jpeg,image/png" aria-label="Photo of the litter">
+          <label class="btn primary photo-btn" for="report-file"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l1 2h3v10H2V4h3zm2 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Choose photo</span></label>
+          <img class="photo-preview" id="photo-preview" alt="Photo of the litter" hidden>
+          <p class="photo-copy" id="photo-copy">
+            <strong>Add a photo of the litter.</strong><br>
+            The AI checks it and writes the description for you.
+          </p>
+          <p class="photo-name" id="photo-name" hidden></p>
+        </div>
+
+        <div class="verdict" id="report-verdict" hidden aria-live="polite">
+          <span class="verdict-dot" aria-hidden="true"></span>
+          <strong class="verdict-word" id="verdict-word"></strong>
+          <span class="verdict-detail" id="verdict-detail"></span>
+        </div>
+
+        <label class="field sheet-field" for="report-desc">
+          <span class="field-label field-label--ai">
+            <span id="desc-label">What you saw</span>
+            <span class="ai-tag" id="desc-ai-tag" hidden>AI summary &middot; you can edit it</span>
+          </span>
+          <span class="desc-wrap" id="desc-wrap">
+            <textarea class="input" id="report-desc" maxlength="200"
+                      placeholder="Add a photo and the AI describes it, or type it yourself"></textarea>
+          </span>
+        </label>
+
+        <p class="report-status" id="report-status" role="status" aria-live="polite" hidden></p>
+        <p class="form-error" id="report-error" role="alert" hidden></p>
+
+        <button class="btn primary" id="report-send" type="button">Send report</button>
+      </section>
+
+      <!-- Government tools: add a bin; mark a spot cleaned with proof. -->
+      <section class="sheet report-sheet" id="bin-sheet" hidden aria-label="Add a bin spot">
+        <button class="sheet-close" id="bin-close" type="button" aria-label="Close the bin form"></button>
+        <h3>Add a bin</h3>
+        <p class="sheet-meta" id="bin-where"></p>
+        <label class="field sheet-field" for="bin-area">
+          <span class="field-label">Area</span>
+          <input class="input" id="bin-area" type="text" maxlength="60"
+                 placeholder="e.g. Kuta Beach" autocomplete="off">
+        </label>
+        <label class="field sheet-field" for="bin-desc">
+          <span class="field-label">Where the bins are</span>
+          <input class="input" id="bin-desc" type="text" maxlength="100"
+                 placeholder="e.g. beach entrance, near the flags">
+        </label>
+        <label class="field sheet-field" for="bin-bins">
+          <span class="field-label">Bin type</span>
+          <input class="input" id="bin-bins" type="text" maxlength="30" value="General">
+        </label>
+        <p class="form-error" id="gov-error" role="alert" hidden></p>
+        <button class="btn primary" id="bin-send" type="button">Add bin</button>
+      </section>
+
+      <section class="sheet report-sheet" id="clean-sheet" hidden aria-label="Mark a spot cleaned">
+        <button class="sheet-close" id="clean-close" type="button" aria-label="Close the clean-up form"></button>
+        <h3 id="clean-title">Mark cleaned</h3>
+        <p class="sheet-meta">The government record of the clean-up: a proof photo is required.</p>
+        <div class="photo-pick" id="clean-photo-pick">
+          <input class="sr-only" type="file" id="clean-file" accept="image/jpeg,image/png" aria-label="Proof photo of the cleaned spot">
+          <label class="btn primary photo-btn" for="clean-file"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l1 2h3v10H2V4h3zm2 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>Choose photo</span></label>
+          <img class="photo-preview" id="clean-preview" alt="Proof photo of the clean-up" hidden>
+          <p class="photo-copy" id="clean-copy">
+            <strong>Add a photo of the cleaned spot.</strong><br>
+            The spot only closes with evidence of the clean-up.
+          </p>
+          <p class="photo-name" id="clean-photo-name" hidden></p>
+        </div>
+        <p class="report-status" id="gov-status" role="status" aria-live="polite" hidden></p>
+        <p class="form-error" id="clean-error" role="alert" hidden></p>
+        <button class="btn primary" id="clean-send" type="button">Upload photo and mark cleaned</button>
+      </section>
+
+      <!-- AI waste sorter: name an item, the AI says which bin. -->
+      <section class="sheet report-sheet" id="ai-sheet" hidden aria-labelledby="ai-heading">
+        <button class="sheet-close" id="ai-close" type="button" aria-label="Close the waste sorter"></button>
+        <h3 id="ai-heading">What bin does it go in?</h3>
+        <p class="sheet-meta">Name the item in your hand and the AI says which Bali bin it
+          belongs in. The answer can take up to half a minute.</p>
+        <label class="field sheet-field" for="ai-item">
+          <span class="field-label">Waste item</span>
+          <input class="input" id="ai-item" type="text" maxlength="80"
+                 placeholder="e.g. oily banana leaf" autocomplete="off">
+        </label>
+        <button class="btn primary" id="ai-send" type="button">Ask the AI</button>
+        <p class="ai-wait" id="ai-wait" role="status" hidden>Asking the AI&hellip; it can take up to half a minute.</p>
+        <div class="ai-answer" id="ai-answer" hidden aria-live="polite">
+          <span class="ai-answer-word" id="ai-answer-word">Sorting advice</span>
+          <p class="ai-answer-text" id="ai-answer-text"></p>
+        </div>
+        <p class="form-error" id="ai-error" role="alert" hidden></p>
+      </section>
+    </section>
+
+    <!-- ================= EVENTS ================= -->
+    <section class="page page-events" id="page-events" tabindex="-1" hidden>
+      <div class="column">
+        <header class="scroll-banner">
+          <h2>Events right now!</h2>
+          <button class="btn chip-btn" id="create-open" type="button" hidden>Add event</button>
+        </header>
+
+        <!-- Show every event, or only the ones this volunteer saved. -->
+        <div class="event-filter" role="radiogroup" aria-label="Which events to show">
+          <button class="filter-chip is-on" type="button" role="radio" aria-checked="true" data-filter="all">All events</button>
+          <button class="filter-chip" type="button" role="radio" aria-checked="false" data-filter="saved">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.2 2.3 8.6A3.5 3.5 0 0 1 8 4.2a3.5 3.5 0 0 1 5.7 4.4z"/></svg>
+            <span>Favorites</span> <span class="filter-count" id="fav-count">0</span></button>
+        </div>
+
+        <p class="page-error" id="events-error" role="alert" hidden></p>
+        <div class="ticket-grid" id="events-list" aria-live="polite"></div>
+        <p class="empty-saved" id="saved-empty" hidden>No favorites yet. Hover an event and tap the heart to save it here.</p>
+        <div class="empty" id="events-empty" hidden>
+          <span class="empty-art" aria-hidden="true">
+            <img src="assets/pixel/ship-graphic.png" alt="" width="119" height="63">
+          </span>
+          <strong>No clean-ups yet.</strong>
+          <span>An organizer can create the first one.</span>
+          <a class="btn quiet empty-cta" href="#map">Open the map</a>
+        </div>
+
+        <!-- Log collected trash: Java turns kilograms into points. -->
+        <section class="panel log-panel" aria-labelledby="log-heading">
+          <h3 id="log-heading">Log the trash you collected</h3>
+          <p class="panel-note">Every kilogram earns points. Java does the counting.</p>
+          <div class="log-grid">
+            <label class="field" for="log-event">
+              <span class="field-label">Clean-up</span>
+              <select class="input" id="log-event"></select>
+            </label>
+            <label class="field" for="log-type">
+              <span class="field-label">Type</span>
+              <select class="input" id="log-type">
+                <option value="Plastic" selected>Plastic</option>
+                <option value="Organic">Organic</option>
+                <option value="Paper">Paper</option>
+                <option value="Metal">Metal</option>
+                <option value="Glass">Glass</option>
+                <option value="General">General</option>
+              </select>
+            </label>
+            <label class="field" for="log-weight">
+              <span class="field-label">Weight (kg)</span>
+              <input class="input" id="log-weight" type="number" inputmode="decimal"
+                     min="0.1" max="500" step="0.1" placeholder="e.g. 4.5">
+            </label>
+            <button class="btn primary" id="log-send" type="button">Log collected trash</button>
+          </div>
+          <p class="form-error" id="log-error" role="alert" hidden></p>
+          <div class="log-gain" id="log-gain" hidden aria-live="polite">
+            <strong id="log-gain-points"></strong>
+            <span id="log-gain-meta"></span>
+            <span class="log-streak" id="log-gain-streak" hidden></span>
+          </div>
+        </section>
+
+        <!-- Organizer tools (presentation only; Java stays the authority). -->
+        <section class="panel org-panel" id="organizer-panel" hidden>
+          <h3>Organizer tools</h3>
+          <p class="panel-note">Set each event&rsquo;s points on its card. Mark an event complete
+            after it happens: every volunteer who joined receives its points once.</p>
+          <button class="btn quiet" id="impact-send" type="button">Generate impact report</button>
+          <div class="report-body" id="impact-body" hidden></div>
+        </section>
+      </div>
+
+      <!-- Create an event (organizer). The place is picked on the map. -->
+      <section class="sheet create-sheet" id="create-sheet" hidden aria-label="Add an event">
+        <button class="sheet-close" id="create-close" type="button" aria-label="Close the event form"></button>
+        <h3>Add an event</h3>
+        <p class="sheet-meta" id="create-where">No meeting point picked yet.</p>
+        <button class="btn quiet" id="create-pick" type="button">Pick the meeting point on the map</button>
+        <label class="field sheet-field" for="create-title">
+          <span class="field-label">Title</span>
+          <input class="input" id="create-title" type="text" maxlength="60"
+                 placeholder="e.g. Sunrise Beach Sweep">
+        </label>
+        <label class="field sheet-field" for="create-category">
+          <span class="field-label">Kind of event</span>
+          <select class="input" id="create-category">
+            <option value="CLEANUP" selected>Clean-up</option>
+            <option value="FUN RUN">Fun run</option>
+            <option value="FUNDRAISING">Fundraising</option>
+            <option value="AWARENESS">Awareness</option>
+          </select>
+        </label>
+        <div class="field-row">
+          <label class="field sheet-field" for="create-date">
+            <span class="field-label">Day</span>
+            <input class="input" id="create-date" type="date">
+          </label>
+          <label class="field sheet-field" for="create-cap">
+            <span class="field-label">Volunteer places</span>
+            <input class="input" id="create-cap" type="number" min="1" max="500" step="1"
+                   placeholder="e.g. 20">
+          </label>
+        </div>
+        <label class="field sheet-field" for="create-points">
+          <span class="field-label">Points for each volunteer (0&ndash;200)</span>
+          <input class="input" id="create-points" type="number" min="0" max="200" step="1"
+                 placeholder="e.g. 40">
+        </label>
+        <div class="photo-pick poster-pick">
+          <input class="sr-only" type="file" id="create-poster" accept="image/jpeg,image/png">
+          <label class="btn quiet photo-btn" for="create-poster">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zm1.5 1.5v6.2l3-3 2.2 2.2 1.6-1.6 2.2 2.2V4.5zM10.5 5a1.3 1.3 0 1 1 0 2.6 1.3 1.3 0 0 1 0-2.6z"/></svg>
+            Choose a cover poster</label>
+          <p class="photo-copy">Optional. A portrait .jpg or .png works best (max 5 MB).</p>
+          <img class="poster-preview" id="create-poster-preview" alt="Chosen cover poster" hidden>
+        </div>
+        <p class="form-error" id="create-error" role="alert" hidden></p>
+        <button class="btn primary" id="create-send" type="button">Add event</button>
+      </section>
+
+      <!-- One event in full: opened by clicking its ticket. -->
+      <dialog class="event-dialog" id="event-dialog" aria-labelledby="dialog-title">
+        <div class="dialog-art" id="dialog-art"></div>
+        <div class="dialog-body">
+          <button class="dialog-close" id="dialog-close" type="button" aria-label="Close the event details"></button>
+          <p class="dialog-kicker" id="dialog-kicker"></p>
+          <h3 class="dialog-title" id="dialog-title" translate="no"></h3>
+          <dl class="dialog-facts" id="dialog-facts"></dl>
+          <div class="seat-meter" id="dialog-seats"></div>
+          <div class="dialog-actions" id="dialog-actions"></div>
+          <div class="dialog-org" id="dialog-org"></div>
+          <p class="event-problem" id="dialog-message" role="status" hidden></p>
+        </div>
+      </dialog>
+    </section>
+
+    <!-- ================= PROFILE ================= -->
+    <section class="page page-profile" id="page-profile" tabindex="-1" hidden>
+      <p class="page-error" id="eco-error" role="alert" hidden></p>
+      <div class="profile-grid">
+        <div class="profile-id">
+          <div class="portrait-wrap">
+            <div class="portrait avatar" id="profile-avatar"></div>
+            <label class="portrait-edit" for="avatar-file" title="Change profile picture">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4l1 2h3v10H2V4h3zm2 3.5a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>
+              <span class="sr-only">Change profile picture</span>
+            </label>
+            <input class="sr-only" type="file" id="avatar-file" accept="image/jpeg,image/png">
+          </div>
+          <div class="plates">
+            <p class="name-plate" id="eco-heading" translate="no">&mdash;</p>
+            <p class="role-plate" id="eco-role">&mdash;</p>
+            <div class="avatar-actions">
+              <label class="btn quiet avatar-btn" for="avatar-file">Change photo</label>
+              <button class="btn quiet avatar-btn" id="avatar-remove" type="button" hidden>Remove</button>
+            </div>
+            <p class="avatar-status" id="avatar-status" role="status" aria-live="polite" hidden></p>
+          </div>
+        </div>
+
+        <!-- Daily streak: Java counts the days and the multiplier. -->
+        <section class="streak-box" id="streak-box" aria-labelledby="streak-heading">
+          <div class="streak-top">
+            <div class="streak-flame" aria-hidden="true">🔥</div>
+            <div class="streak-copy">
+              <h2 class="streak-title" id="streak-heading">Daily streak</h2>
+              <p class="streak-count"><strong id="streak-days">0</strong> <span id="streak-unit">days in a row</span></p>
+            </div>
+            <p class="streak-multi" id="streak-multi">&times;1 today</p>
+          </div>
+          <ol class="streak-row" id="streak-row" aria-hidden="true"></ol>
+          <p class="streak-note" id="streak-note">&mdash;</p>
+        </section>
+
+        <section class="level-box" aria-labelledby="level-heading">
+          <h2 class="script-title" id="level-heading">Level</h2>
+          <div class="level-row">
+            <div class="level-gem"><span id="eco-level">1</span></div>
+            <div class="level-track" role="progressbar" aria-label="Progress to the next level"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="eco-track">
+              <div class="level-bar" id="eco-bar" style="width:0%"></div>
+            </div>
+            <span class="level-count" id="eco-bar-count">0/100</span>
+          </div>
+          <p class="level-note" id="eco-bar-note">&mdash;</p>
+        </section>
+
+        <section class="recent" aria-labelledby="recent-heading">
+          <h2 class="bar-title" id="recent-heading">Recent events</h2>
+          <div class="recent-list" id="recent-list"></div>
+          <p class="recent-empty" id="recent-empty" hidden>You have not joined an event yet.
+            <a class="link" href="#events">See what&rsquo;s on</a></p>
+        </section>
+
+        <section class="tier-box" aria-labelledby="tier-heading">
+          <h2 class="sr-only" id="tier-heading">Tier</h2>
+          <div class="tier-now">
+            <img class="tier-emblem" id="tier-emblem" src="assets/badges/tier-1.svg" alt="" width="96" height="96">
+            <div class="tier-copy">
+              <p><span class="tier-label">Current tier:</span> <strong id="tier-name">&mdash;</strong></p>
+              <p><span class="tier-label">Total:</span> <strong id="eco-tally">0</strong> pts</p>
+              <p><span class="tier-label">Next tier:</span> <span id="tier-next">&mdash;</span></p>
+            </div>
+          </div>
+          <p class="tier-reward" id="tier-reward"></p>
+          <details class="tier-ladder">
+            <summary>All five tiers and their rewards</summary>
+            <ol class="ladder" id="tier-ladder"></ol>
+            <p class="fineprint">Rewards are planned partner rewards; partners are not yet confirmed.</p>
+          </details>
+        </section>
+
+        <section class="badge-box" aria-labelledby="badge-heading">
+          <h2 class="script-title" id="badge-heading">Badges: <span id="badge-count">0</span></h2>
+          <ul class="badges" id="badges"></ul>
+          <p class="badge-now">Current badge: <strong id="eco-badge">&mdash;</strong></p>
+        </section>
+      </div>
+    </section>
+
+    <!-- ================= LEADERBOARD ================= -->
+    <section class="page page-leaderboard" id="page-leaderboard" tabindex="-1" hidden>
+      <div class="column">
+        <header class="scroll-banner"><h2>The island&rsquo;s volunteers</h2></header>
+        <p class="page-error" id="board-error" role="alert" hidden></p>
+        <section class="podium-stage" id="podium-stage" aria-label="Top three volunteers" hidden>
+          <p class="podium-caption">Climb the board: every report, bag and clean-up counts.</p>
+          <ol class="podium" id="podium"></ol>
+        </section>
+        <ol class="board" id="eco-board" start="4"></ol>
+        <div class="empty" id="board-empty" hidden>
+          <span class="empty-art" aria-hidden="true">
+            <img src="assets/pixel/naga-graphic.png" alt="" width="140" height="34">
+          </span>
+          <strong>No volunteers on the board yet.</strong>
+          <span>The first report puts a name here.</span>
+          <a class="btn quiet empty-cta" href="#map">Open the map</a>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script src="assets/leaflet/leaflet.js"></script>
+<script src="js/api.js"></script>
+<script src="js/i18n-strings.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/pixel.js"></script>
+<script src="js/app.js"></script>
+<script src="js/map.js"></script>
+<script src="js/report.js"></script>
+<script src="js/gov.js"></script>
+<script src="js/events.js"></script>
+<script src="js/eco.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>
