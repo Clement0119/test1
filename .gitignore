@@ -20,3 +20,7 @@ frontend/**/obj/
 # OS / IDE clutter
 .DS_Store
 Thumbs.db
+# Scratch / session files
+.freebuff/
+.cloud-attachments/
+welcome-phone.png
